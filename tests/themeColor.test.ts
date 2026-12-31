@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 
-const layout = readFileSync("app/SiteLayout.tsx", "utf8");
+import { themeColor as colors } from "@/lib/theme";
+
 const css = readFileSync("app/globals.css", "utf8");
 
 /** The colour the layout gives the browser bar in one colour scheme. */
 const themeColor = (scheme: string) =>
-  layout.match(new RegExp(`prefers-color-scheme: ${scheme}\\)", color: "(#[0-9a-f]{6})"`))?.[1];
+  colors.find(({ media }) => media === `(prefers-color-scheme: ${scheme})`)?.color;
 
 /** On many phones the browser bar takes this colour, so it has to be the page background. */
 describe("browser bar colour", () => {

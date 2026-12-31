@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import {
   Plus_Jakarta_Sans, Geist } from "next/font/google";
 import {
@@ -15,6 +15,7 @@ import {
 } from "next/font/google";
 import type { ReactNode } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
+import { themeColor } from "@/lib/theme";
 import SkipLink from "@/components/SkipLink";
 import MainContent from "@/components/MainContent";
 import SiteFooter from "@/components/SiteFooter";
@@ -155,18 +156,6 @@ const SCRIPT_FONT_VARIABLES = [
 ].join(" ");
 
 /**
- * Theme colour matches --bg in each theme, so the browser chrome does not fight the page.
- * It lives in `viewport` rather than `metadata` — Next moved it there, and leaving it in
- * metadata emits a build warning and is ignored.
- */
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf6f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#14121d" },
-  ],
-};
-
-/**
  * Title and description in the page's own language, so a Tamil reader's browser tab, bookmark
  * and shared link are in Tamil. The icon is `app/favicon.ico`, which Next links by itself with
  * the base path included.
@@ -229,6 +218,10 @@ export default function SiteLayout({
             content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'"
           />
         )}
+        {/* Keep these in the persistent layout: Next replaces viewport metadata on client navigation. */}
+        {themeColor.map(({ media, color }) => (
+          <meta key={media} name="theme-color" media={media} content={color} />
+        ))}
         {/*
           Applies the stored theme before first paint. Without it the page renders in the
           system theme and then snaps to the chosen one — a white flash for a dark-mode

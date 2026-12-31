@@ -2,8 +2,6 @@ import LanguageGrid from "@/components/LanguageGrid";
 import SiteLayout, { siteMetadata } from "@/app/SiteLayout";
 import { HERO, VERIFIED_LABEL } from "@/content/landing";
 
-export { viewport } from "@/app/SiteLayout";
-
 const LANG_CODE = "en-IN";
 
 export const metadata = siteMetadata(LANG_CODE);

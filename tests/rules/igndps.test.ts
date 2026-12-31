@@ -30,8 +30,8 @@ describe("igndps", () => {
     expect(scheme.commonRejections.length).toBeGreaterThan(0);
   });
 
-  it("qualifies someone who clearly meets every criterion", () => {
-    const [d] = evaluate(base, [scheme]);
+  it.each(["antyodaya", "priority"] as const)("qualifies someone with a %s card who meets every other rule", (rationCard) => {
+    const [d] = evaluate({ ...base, rationCard }, [scheme]);
     expect(d.outcome).toBe("qualifies");
   });
 

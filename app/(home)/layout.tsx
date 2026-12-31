@@ -4,8 +4,6 @@ import SiteLayout, { siteMetadata } from "@/app/SiteLayout";
 import { HERO } from "@/content/landing";
 import { APP_NAME } from "@/lib/config";
 
-export { viewport } from "@/app/SiteLayout";
-
 /** The picker shows all thirteen languages at once, so it is announced as English. */
 const LANG_CODE = "en-IN";
 

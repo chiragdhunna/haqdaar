@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, waitFor, within } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import SchemeCard from "@/components/SchemeCard";
 import { formatCheckedOn } from "@/lib/formatDate";
 import { SITE_URL } from "@/lib/config";
@@ -60,22 +60,21 @@ const nearMissResult = {
   ],
 };
 
+const answers = {
+  ageYears: 30,
+  monthlyHouseholdIncomeInr: 9000,
+  landOwnedAcres: 1,
+  rationCard: "priority",
+  maritalStatus: "married",
+  hasDisability: false,
+  disabilityPercent: null,
+  alreadyReceivesGovernmentPension: false,
+  stateCode: "BR",
+} as const;
+
 describe("helpline numbers", () => {
   it.each(LANGUAGES.map(({ code }) => code))("can be tapped to call, and no other number (%s)", async (code) => {
-    const results = await resultsFor(
-      {
-        ageYears: 30,
-        monthlyHouseholdIncomeInr: 9000,
-        landOwnedAcres: 1,
-        rationCard: "priority",
-        maritalStatus: "married",
-        hasDisability: false,
-        disabilityPercent: null,
-        alreadyReceivesGovernmentPension: false,
-        stateCode: "BR",
-      },
-      code,
-    );
+    const results = await resultsFor(answers, code);
     const { container } = render(
       results.map((r) => <SchemeCard key={r.schemeId} result={r} langCode={code} />),
     );
@@ -88,6 +87,20 @@ describe("helpline numbers", () => {
     }
     // Each number on the page is a link.
     expect(container.textContent?.match(/14555|1800[ \u00a0]2676[ \u00a0]888/g)).toHaveLength(calls.length);
+  });
+
+  it.each(["en-IN", "hi-IN", "ur-IN"])("keep the text before and after them under Where to go (%s)", async (code) => {
+    const results = await resultsFor(answers, code);
+    // Some office has text on both sides of its number, or this test would prove nothing.
+    expect(results.some((r) => /\S.*(14555|1800 2676 888).*\S/.test(r.explanation.whereToGo))).toBe(true);
+    for (const r of results) {
+      const { unmount } = render(<SchemeCard result={r} langCode={code} />);
+      const office = screen.getByRole("heading", { name: t(code, "results.office") }).closest("section")!;
+      // Urdu cards keep numbers together with marks that cannot be seen and spaces that do not break.
+      const shown = office.querySelector("p")!.textContent!.replace(/[\u2066\u2069]/g, "").replaceAll("\u00a0", " ");
+      expect(shown, r.schemeId).toBe(r.explanation.whereToGo);
+      unmount();
+    }
   });
 });
 
@@ -151,6 +164,15 @@ describe("SchemeCard", () => {
     }
     for (const heading of screen.getAllByRole("heading", { level: 4 })) {
       expect(heading.closest("[lang]"), heading.textContent ?? "").toBeNull();
+    }
+  });
+
+  it("says on every Hindi card that a computer translated the scheme details", async () => {
+    for (const r of await resultsFor(answers, "hi-IN")) {
+      expect(r.translationNote, r.schemeId).toBeTruthy();
+      const { unmount } = render(<SchemeCard result={r} langCode="hi-IN" />);
+      expect(screen.getByText(r.translationNote!)).toBeDefined();
+      unmount();
     }
   });
 
@@ -220,6 +242,13 @@ describe("ResultsPage empty state", () => {
     // Must not render an empty "you qualify for nothing" results page.
     expect(screen.queryByText("You appear to meet the rules for these")).toBeNull();
     expect(screen.queryByText("These do not apply to you now")).toBeNull();
+  });
+
+  it("goes to the questions when the person starts again", async () => {
+    takePendingResults();
+    render(<ResultsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Start again" }));
+    expect(push).toHaveBeenCalledExactlyOnceWith("/en-IN/questions/");
   });
 });
 
@@ -297,6 +326,19 @@ describe("Printed results", () => {
       }
     },
   );
+
+  it("opens the print window from the button", async () => {
+    // jsdom has no print window of its own.
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    try {
+      setPendingResults({ results: [result], langCode: "en-IN" });
+      render(<ResultsPage />);
+      fireEvent.click(await screen.findByRole("button", { name: "Print this list" }));
+      expect(print).toHaveBeenCalledTimes(1);
+    } finally {
+      print.mockRestore();
+    }
+  });
 
   it.each(LANGUAGES.map(({ code }) => code))("prints the site address inline and left to right in %s", async (langCode) => {
     langRef.current = langCode;

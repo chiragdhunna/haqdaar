@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
+import { act } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 
 vi.mock("next/font/google", () => {
@@ -77,6 +79,53 @@ describe("each page is announced in the language it shows", () => {
   });
 });
 
+describe("browser bar on page load", () => {
+  it.each([
+    ["dark", "#14121d", "#14121d"],
+    ["light", "#faf6f0", "#faf6f0"],
+    [null, "#faf6f0", "#14121d"],
+    ["invalid", "#faf6f0", "#14121d"],
+  ])("keeps exactly two tags through hydration and page changes with saved theme %s", async (saved, light, dark) => {
+    const params = Promise.resolve({ lang: "en-IN" });
+    const tree = await LanguageLayout({ params, children: "Questions" });
+    const page = new DOMParser().parseFromString(renderToStaticMarkup(tree), "text/html");
+    const script = Array.from(page.scripts).find((s) => s.textContent.includes("haqdaar-theme"));
+    const tags = () => Array.from(page.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    expect(tags()).toHaveLength(2);
+    const restore = new Function("document", "localStorage", script!.textContent);
+    restore(page, { getItem: () => saved });
+    const colors = () => Array.from(
+      page.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'), (tag) => tag.content,
+    );
+    expect(colors()).toEqual(["#faf6f0", "#14121d"]);
+    vi.stubGlobal("document", page);
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      await act(async () => { root = hydrateRoot(page, tree); });
+      expect(colors()).toEqual([light, dark]);
+      const hydratedTags = tags();
+
+      // Changing the page inside the same language layout must not replace the
+      // theme tags or revert their colours (the theme itself has not changed).
+      const results = await LanguageLayout({ params, children: "Results" });
+      await act(async () => { root!.render(results); });
+      expect(page.querySelector("main")?.lastChild?.textContent).toBe("Results");
+      expect(colors()).toEqual([light, dark]);
+      expect(tags()).toHaveLength(2);
+      tags().forEach((tag, index) => expect(tag).toBe(hydratedTags[index]));
+
+      await act(async () => { root!.render(tree); });
+      expect(page.querySelector("main")?.lastChild?.textContent).toBe("Questions");
+      expect(colors()).toEqual([light, dark]);
+      tags().forEach((tag, index) => expect(tag).toBe(hydratedTags[index]));
+    } finally {
+      await act(async () => root?.unmount());
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("JavaScript disabled notice", () => {
   it.each(LANGUAGES.map(({ code }) => code))("renders the localized notice before the page in %s", async (code) => {
     const html = renderToStaticMarkup(await LanguageLayout({
@@ -86,6 +135,7 @@ describe("JavaScript disabled notice", () => {
     const document = new DOMParser().parseFromString(html, "text/html");
     const notice = document.querySelector("main noscript");
     expect(notice?.textContent).toContain(MESSAGES[code]["error.noScript"]);
+    expect(notice?.textContent).toContain("noscript ~ * { display: none; }");
     expect(notice?.nextElementSibling?.id).toBe("test-page");
     expect(htmlDir(html)).toBe(code === "ur-IN" ? "rtl" : "ltr");
   });

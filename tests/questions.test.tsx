@@ -165,6 +165,16 @@ describe("questionnaire branching", () => {
     expect(age.value).toBe("72");
   });
 
+  it("ticks the chosen answer, and no other, when the person goes back to it", async () => {
+    render(<Questionnaire />);
+    answerLeadingNumericSteps("Priority (PHH)");
+    await goBack();
+    await goBack();
+    expect(screen.getAllByText("✓").map((tick) => tick.closest("button")?.textContent)).toEqual([
+      "Priority (PHH)✓",
+    ]);
+  });
+
   /** Answers the rest of the form and presses the last button. */
   function finish() {
     fireEvent.click(screen.getByText("No")); // hasDisability = false, skips the percent step

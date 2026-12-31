@@ -4,8 +4,6 @@ import SiteLayout, { siteMetadata } from "@/app/SiteLayout";
 import { t } from "@/content/i18n";
 import { LANGUAGES } from "@/lib/languages";
 
-export { viewport } from "@/app/SiteLayout";
-
 type Params = { params: Promise<{ lang: string }> };
 
 /** One set of pages per language is built ahead of time. Any other address is a 404. */
@@ -27,6 +25,7 @@ export default async function LanguageLayout({
   return (
     <SiteLayout langCode={lang}>
       <noscript>
+        <style>{`noscript ~ * { display: none; }`}</style>
         <div
           role="note"
           className="measure mt-4 px-2 sm:px-5"

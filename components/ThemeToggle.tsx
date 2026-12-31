@@ -1,8 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Sun, Moon } from "lucide-react";
 import { t } from "@/content/i18n";
+import { THEME_COLORS } from "@/lib/theme";
 
 type Theme = "light" | "dark";
 
@@ -46,6 +47,15 @@ export default function ThemeToggle({ langCode }: { langCode: string }) {
   const theme = useSyncExternalStore(subscribe, readTheme, serverTheme);
   const next: Theme = theme === "dark" ? "light" : "dark";
   const label = t(langCode, next === "dark" ? "theme.dark" : "theme.light");
+
+  // Wait until hydration before changing the browser colours. The tags live in
+  // the shared layout so they remain in place during client-side navigation.
+  useEffect(() => {
+    if (document.documentElement.dataset.theme !== theme) return;
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((tag) => {
+      tag.content = THEME_COLORS[theme];
+    });
+  }, [theme]);
 
   function toggle() {
     document.documentElement.dataset.theme = next;
