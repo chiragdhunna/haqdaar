@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import SiteLayout, { siteMetadata } from "@/app/SiteLayout";
+import { t } from "@/content/i18n";
 import { LANGUAGES } from "@/lib/languages";
 
 export { viewport } from "@/app/SiteLayout";
@@ -22,5 +23,20 @@ export default async function LanguageLayout({
   children,
   params,
 }: Params & { children: ReactNode }) {
-  return <SiteLayout langCode={(await params).lang}>{children}</SiteLayout>;
+  const { lang } = await params;
+  return (
+    <SiteLayout langCode={lang}>
+      <noscript>
+        <div
+          role="note"
+          className="measure mt-4 px-2 sm:px-5"
+        >
+          <p className="rounded-[var(--radius-md)] border border-pending-rail bg-pending-soft px-4 py-3 text-lg leading-relaxed text-pending wrap-anywhere">
+            {t(lang, "error.noScript")}
+          </p>
+        </div>
+      </noscript>
+      {children}
+    </SiteLayout>
+  );
 }

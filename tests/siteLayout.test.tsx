@@ -77,6 +77,25 @@ describe("each page is announced in the language it shows", () => {
   });
 });
 
+describe("JavaScript disabled notice", () => {
+  it.each(LANGUAGES.map(({ code }) => code))("renders the localized notice before the page in %s", async (code) => {
+    const html = renderToStaticMarkup(await LanguageLayout({
+      params: Promise.resolve({ lang: code }),
+      children: <div id="test-page">page</div>,
+    }));
+    const document = new DOMParser().parseFromString(html, "text/html");
+    const notice = document.querySelector("main noscript");
+    expect(notice?.textContent).toContain(MESSAGES[code]["error.noScript"]);
+    expect(notice?.nextElementSibling?.id).toBe("test-page");
+    expect(htmlDir(html)).toBe(code === "ur-IN" ? "rtl" : "ltr");
+  });
+
+  it("keeps the home page free of the notice", () => {
+    const html = renderToStaticMarkup(HomeLayout({ children: "page" }));
+    expect(html).not.toContain("<noscript");
+  });
+});
+
 describe("each page has its own title", () => {
   it.each(LANGUAGES.map(({ code }) => code))("%s", async (code) => {
     const params = Promise.resolve({ lang: code });

@@ -21,7 +21,7 @@ export const KEYS = [
   "results.disclaimer",
   "results.empty.message", "results.empty.action",
   "language.unreviewed",
-  "error.generic",
+  "error.generic", "error.noScript",
   "theme.light", "theme.dark",
   "nav.progress",
   "footer.notGovernment", "footer.report",
